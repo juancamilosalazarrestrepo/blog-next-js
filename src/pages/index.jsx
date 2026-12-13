@@ -35,6 +35,7 @@ const Home = ({ posts, lastProjects }) => {
             src={whatsappIconBig}
             width={60}
             height={60}
+            loading="eager"
             alt="Contactar por WhatsApp"
             style={{ filter: "drop-shadow(5px 5px 8px rgba(100, 50, 0, 0.2))", borderRadius: "8px" }}
           />
@@ -80,22 +81,22 @@ const Home = ({ posts, lastProjects }) => {
               <div className={styles.highlightGrid}>
                 <div className={styles.highlightCard}>
                   <span className={styles.highlightIcon}>💻</span>
-                  <h4 className={styles.highlightTitle}>{t("home.highlight1Title")}</h4>
+                  <h3 className={styles.highlightTitle}>{t("home.highlight1Title")}</h3>
                   <p className={styles.highlightText}>{t("home.highlight1Text")}</p>
                 </div>
                 <div className={styles.highlightCard}>
                   <span className={styles.highlightIcon}>⚛️</span>
-                  <h4 className={styles.highlightTitle}>{t("home.highlight2Title")}</h4>
+                  <h3 className={styles.highlightTitle}>{t("home.highlight2Title")}</h3>
                   <p className={styles.highlightText}>{t("home.highlight2Text")}</p>
                 </div>
                 <div className={styles.highlightCard}>
                   <span className={styles.highlightIcon}>☁️</span>
-                  <h4 className={styles.highlightTitle}>{t("home.highlight3Title")}</h4>
+                  <h3 className={styles.highlightTitle}>{t("home.highlight3Title")}</h3>
                   <p className={styles.highlightText}>{t("home.highlight3Text")}</p>
                 </div>
                 <div className={styles.highlightCard}>
                   <span className={styles.highlightIcon}>📱</span>
-                  <h4 className={styles.highlightTitle}>{t("home.highlight4Title")}</h4>
+                  <h3 className={styles.highlightTitle}>{t("home.highlight4Title")}</h3>
                   <p className={styles.highlightText}>{t("home.highlight4Text")}</p>
                 </div>
               </div>
@@ -111,6 +112,7 @@ const Home = ({ posts, lastProjects }) => {
                     <Image
                       src={proyecto.imagen}
                       alt={t(`projectsData.${proyecto.key}.title`, proyecto.titulo)}
+                      sizes="(max-width: 768px) 92vw, (max-width: 1024px) 46vw, 420px"
                       width={600}
                       height={400}
                       style={{ objectFit: "cover", width: "100%", height: "100%" }}
@@ -146,6 +148,7 @@ const Home = ({ posts, lastProjects }) => {
                     <Image
                       src={post.thumb}
                       alt={post.title}
+                      sizes="(max-width: 768px) 92vw, (max-width: 1024px) 46vw, 420px"
                       width={600}
                       height={400}
                       style={{ objectFit: "cover", width: "100%", height: "100%" }}

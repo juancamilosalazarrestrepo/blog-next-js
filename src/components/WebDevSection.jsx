@@ -1,3 +1,4 @@
+import Image from 'next/image';
 import Link from 'next/link';
 import { useTranslation } from 'next-i18next';
 
@@ -25,7 +26,8 @@ export default function WebDevSection() {
                     </div>
 
                     <div className="w-full lg:w-1/2">
-                        <div className="relative w-full aspect-video lg:aspect-square lg:max-h-[500px] rounded-[2rem] overflow-hidden shadow-2xl group-hover:-translate-y-2 transition-transform duration-500 bg-slate-200 bg-cover bg-center" style={{ backgroundImage: "url('https://lh3.googleusercontent.com/aida-public/AB6AXuBq-uZ4Mu0RrGEn3tp_uEKvV10vw5bDb1zNc5UM6qMF9YpU1SFpkLIgdgHzxVxG5j3lf7rqIuCpRZcjtbSsTr5Jghv8Kw9gBl_6Au4oKcFrxx9Qh57HvgbTMM4aLg6WmCiywj8xEDIWbClb5onUm7BzoKCt8pCLC4zlescOFvB04otiP0tIqHL4r0Tk0t_rCf7F_wwZX7TdGOYCLk3k8pm6NHV7tnq3pF3LRrSEde3_Sukvquwm12SDwICqveWQgMIYvB8cQDx8R-w')" }}>
+                        <div className="relative w-full aspect-video lg:aspect-square lg:max-h-[500px] rounded-[2rem] overflow-hidden shadow-2xl group-hover:-translate-y-2 transition-transform duration-500 bg-slate-200">
+                            <Image src="/images/home/desarrollo-web.webp" alt="" fill sizes="(max-width: 1024px) 92vw, 600px" className="object-cover" />
                             <div className="absolute inset-0 bg-gradient-to-t from-slate-900/80 to-transparent"></div>
                             <div className="absolute bottom-6 left-6 right-6">
                                 <div className="flex flex-wrap gap-4">

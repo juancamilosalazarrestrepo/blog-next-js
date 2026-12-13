@@ -4,6 +4,7 @@ import { useEffect } from 'react'
 import { useRouter } from 'next/router'
 import Head from 'next/head'
 import GoogleAnalytics from '../components/GoogleAnalytics'
+import { fontVariables } from '../components/fonts'
 import { pageview } from '../../lib/analytics'
 import { Analytics } from '@vercel/analytics/react'
 import { appWithTranslation } from 'next-i18next'
@@ -40,7 +41,7 @@ const organizationSchema = {
 
 function App({ Component, pageProps }: AppProps) {
   const router = useRouter()
-  const GA_MEASUREMENT_ID = process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID
+  const GA_MEASUREMENT_ID = process.env.NEXT_PUBLIC_GA_ID || 'G-9FDM09CLBH'
 
   useEffect(() => {
     const handleRouteChange = (url: string) => {
@@ -57,6 +58,7 @@ function App({ Component, pageProps }: AppProps) {
   return (
     <>
       <Head>
+        <style dangerouslySetInnerHTML={{ __html: fontVariables }} />
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(organizationSchema).replace(/</g, '\\u003c') }}

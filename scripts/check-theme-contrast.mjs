@@ -22,8 +22,7 @@ const ratio = (a, b) => {
   return (hi + 0.05) / (lo + 0.05);
 };
 
-// Texto: AA estricto (4.5). Marca: el claro hereda #0072ff (4.3:1) y #0575e6 (4.47:1);
-// se exige 4.5 solo en oscuro y en claro se acepta 4.2 para no cambiar la identidad actual.
+// AA estricto (4.5) para texto y marca, en los dos temas.
 const TEXT_PAIRS = [
   ["ink", "bg"], ["ink", "surface"], ["text", "surface"], ["text", "surface-2"],
   ["text-soft", "surface"], ["text-soft", "surface-2"],
@@ -32,8 +31,8 @@ const TEXT_PAIRS = [
 const BRAND_PAIRS = [["brand", "bg"], ["brand", "surface"]];
 
 const themes = {
-  claro: { tokens: readBlock(":root"), brandMin: 4.2 },
-  oscuro: { tokens: { ...readBlock(":root"), ...readBlock(':root[data-theme="dark"]') }, brandMin: 4.5 },
+  claro: { tokens: readBlock(":root") },
+  oscuro: { tokens: { ...readBlock(":root"), ...readBlock(':root[data-theme="dark"]') } },
 };
 
 let failed = false;
@@ -42,9 +41,9 @@ const check = (theme, label, r, min) => {
   if (!ok) failed = true;
   console.log(`${ok ? "ok  " : "FAIL"} ${theme.padEnd(6)} ${label}: ${r.toFixed(2)} (mín ${min})`);
 };
-for (const [name, { tokens: t, brandMin }] of Object.entries(themes)) {
+for (const [name, { tokens: t }] of Object.entries(themes)) {
   for (const [fg, bg] of TEXT_PAIRS) check(name, `--${fg} sobre --${bg}`, ratio(t[fg], t[bg]), 4.5);
-  for (const [fg, bg] of BRAND_PAIRS) check(name, `--${fg} sobre --${bg}`, ratio(t[fg], t[bg]), brandMin);
-  check(name, "blanco sobre --brand-solid", ratio("#ffffff", t["brand-solid"]), brandMin);
+  for (const [fg, bg] of BRAND_PAIRS) check(name, `--${fg} sobre --${bg}`, ratio(t[fg], t[bg]), 4.5);
+  check(name, "blanco sobre --brand-solid", ratio("#ffffff", t["brand-solid"]), 4.5);
 }
 process.exit(failed ? 1 : 0);

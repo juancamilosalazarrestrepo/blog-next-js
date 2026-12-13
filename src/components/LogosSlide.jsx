@@ -1,3 +1,4 @@
+import { useEffect, useRef, useState } from "react";
 import { Swiper, SwiperSlide } from "swiper/react";
 import { Autoplay } from "swiper/modules";
 import Image from "next/image";
@@ -16,6 +17,20 @@ import azureLogo from "../../public/images/logos/azureLogo.webp";
 import "swiper/css";
 
 export default function LogosSlider() {
+  const ref = useRef(null);
+  const [swiper, setSwiper] = useState(null);
+
+  // El autoplay solo corre mientras el carrusel está en pantalla.
+  useEffect(() => {
+    if (!swiper) return;
+    const observer = new IntersectionObserver(([entry]) => {
+      if (entry.isIntersecting) swiper.autoplay?.start();
+      else swiper.autoplay?.stop();
+    });
+    observer.observe(ref.current);
+    return () => observer.disconnect();
+  }, [swiper]);
+
   const images = [
     awsLogo, reactLogo, expressLogo, nodeLogo, vercelLogo,
     nextJsLogo, reactNativeLogo, sqlServerLogo, angulaLogo,
@@ -23,8 +38,9 @@ export default function LogosSlider() {
   ];
 
   return (
-    <div className="logoSliderContainer">
+    <div className="logoSliderContainer" ref={ref}>
       <Swiper
+        onSwiper={setSwiper}
         modules={[Autoplay]}
         spaceBetween={10}
         loop={true}

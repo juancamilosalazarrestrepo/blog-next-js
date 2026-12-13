@@ -1,6 +1,7 @@
 import React, { useEffect, useRef } from 'react';
 import styles from '../styles/CreativeWebDesign.module.css';
 import { useTranslation } from 'next-i18next';
+import { createAnimationLoop } from '../../lib/animationLoop';
 
 const CreativeWebDesign = () => {
     const { t } = useTranslation('common');
@@ -17,7 +18,6 @@ const CreativeWebDesign = () => {
         let currentY = container.offsetHeight / 2;
         let targetX = currentX;
         let targetY = currentY;
-        let animationFrameId;
 
         const handleMouseMove = (e) => {
             const rect = container.getBoundingClientRect();
@@ -34,15 +34,13 @@ const CreativeWebDesign = () => {
             if (interactiveBlob) {
                 interactiveBlob.style.transform = `translate(${currentX}px, ${currentY}px)`;
             }
-
-            animationFrameId = requestAnimationFrame(animateMouseBlob);
         };
 
-        animateMouseBlob();
+        const stopLoop = createAnimationLoop({ element: container, onFrame: animateMouseBlob });
 
         return () => {
             window.removeEventListener('mousemove', handleMouseMove);
-            cancelAnimationFrame(animationFrameId);
+            stopLoop();
         };
     }, []);
 

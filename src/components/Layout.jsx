@@ -1,12 +1,9 @@
 import NavBar from "./NavBar";
 import Head from "next/head";
 import Footer from "./Footer"
-import { GoogleAnalytics } from '@next/third-parties/google'
 
 
 export default function Layout({ children }) {
-  const gaId = process.env.NEXT_PUBLIC_GA_ID;
-
   return (
     <>
       <Head>
@@ -20,7 +17,6 @@ export default function Layout({ children }) {
           </div>
         </div>
       </header>
-      {gaId && <GoogleAnalytics gaId={gaId} />}
       <div>{children}</div>
       <Footer />
     </>

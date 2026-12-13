@@ -17,7 +17,7 @@
     background: #02060d;
     color: #f2f7fb;
     color-scheme: dark;
-    font-family: "Kanit", sans-serif;
+    font-family: var(--font-kanit), sans-serif;
 }
 
 .vignette {
@@ -55,7 +55,7 @@
     display: flex;
     align-items: center;
     gap: 12px;
-    font-family: "Teko", sans-serif;
+    font-family: var(--font-teko), sans-serif;
     font-size: 2rem;
     font-weight: 600;
     line-height: 1;
@@ -378,7 +378,7 @@
     align-items: center;
     gap: 8px;
     margin-bottom: 10px;
-    font-family: "Teko", sans-serif;
+    font-family: var(--font-teko), sans-serif;
     font-size: 1.25rem;
     font-weight: 500;
     line-height: 1;
@@ -441,7 +441,7 @@
     border: 1px solid rgba(255, 255, 255, 0.12);
     border-radius: 7px;
     background: rgba(255, 255, 255, 0.05);
-    font-family: "Teko", sans-serif;
+    font-family: var(--font-teko), sans-serif;
     font-size: 1rem;
     line-height: 1;
     color: #e8f2f8;

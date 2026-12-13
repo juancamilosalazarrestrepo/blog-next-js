@@ -3,6 +3,7 @@ import Link from "next/link";
 import { useTranslation } from "next-i18next";
 import styles from "../styles/AgentsHero.module.css";
 import { HERO_AGENTS, HERO_MODULES } from "./agentsHero/config";
+import { afterPageIdle, detectMissingGpu } from "../../lib/animationLoop";
 
 const LOG_SIZE = 4;
 const INITIAL_LOG = [
@@ -10,12 +11,30 @@ const INITIAL_LOG = [
   { id: "init-support", agent: 1 },
 ];
 
+// El fotograma fijo se pinta en un canvas, igual que la escena a la que sustituye: es decorado y
+// así el navegador no lo toma como el contenido principal de la página (LCP) en lugar del título.
+function StillFrame() {
+  const ref = useRef(null);
+
+  useEffect(() => {
+    const image = new Image();
+    image.onload = () => ref.current?.getContext("2d").drawImage(image, 0, 0);
+    image.src = "/images/hero/agents-still.webp";
+    return () => {
+      image.onload = null;
+    };
+  }, []);
+
+  return <canvas ref={ref} className={styles.still} width={828} height={621} aria-hidden="true" />;
+}
+
 export default function AgentsHero() {
   const { t } = useTranslation("common");
   const sceneRef = useRef(null);
   const agentLabelRefs = useRef([]);
   const moduleLabelRefs = useRef([]);
   const [ready, setReady] = useState(false);
+  const [showImage, setShowImage] = useState(false);
   const [activeAgent, setActiveAgent] = useState(-1);
   const [log, setLog] = useState(INITIAL_LOG);
 
@@ -25,25 +44,35 @@ export default function AgentsHero() {
     let counter = 0;
     const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-    // three.js se carga solo en el cliente y en un chunk aparte, para no frenar el primer render.
-    import("./agentsHero/scene").then(({ createAgentsScene }) => {
-      if (cancelled || !sceneRef.current) return;
-      cleanup = createAgentsScene({
-        container: sceneRef.current,
-        agentLabels: agentLabelRefs.current,
-        moduleLabels: moduleLabelRefs.current,
-        reducedMotion,
-        onReady: () => setReady(true),
-        onActivate: (index) => {
-          setActiveAgent(index);
-          counter += 1;
-          setLog((entries) => [...entries, { id: `live-${counter}`, agent: index }].slice(-LOG_SIZE));
-        },
+    // three.js se carga solo en el cliente, en un chunk aparte y cuando la página ya terminó de cargar.
+    const cancelStart = afterPageIdle(async () => {
+      // Sin GPU, montar WebGL bloquea la página más de un segundo: se muestra el mismo fotograma como imagen.
+      const missingGpu = await detectMissingGpu();
+      if (cancelled) return;
+      if (missingGpu) {
+        setShowImage(true);
+        return;
+      }
+      import("./agentsHero/scene").then(({ createAgentsScene }) => {
+        if (cancelled || !sceneRef.current) return;
+        cleanup = createAgentsScene({
+          container: sceneRef.current,
+          agentLabels: agentLabelRefs.current,
+          moduleLabels: moduleLabelRefs.current,
+          reducedMotion,
+          onReady: () => setReady(true),
+          onActivate: (index) => {
+            setActiveAgent(index);
+            counter += 1;
+            setLog((entries) => [...entries, { id: `live-${counter}`, agent: index }].slice(-LOG_SIZE));
+          },
+        });
       });
     });
 
     return () => {
       cancelled = true;
+      cancelStart();
       cleanup?.();
     };
   }, []);
@@ -73,6 +102,8 @@ export default function AgentsHero() {
           ))}
         </div>
       </div>
+
+      {showImage && <StillFrame />}
 
       <div className={styles.shade} aria-hidden="true" />
 

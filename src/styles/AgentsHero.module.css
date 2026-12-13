@@ -135,7 +135,8 @@
     align-items: flex-start;
     gap: 26px;
     max-width: 640px;
-    animation: rise 0.9s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+    /* Solo desplazamiento: texto que nace invisible no cuenta como contenido principal (LCP). */
+    animation: slideUp 0.9s cubic-bezier(0.2, 0.7, 0.2, 1) both;
 }
 
 .badge {
@@ -396,6 +397,41 @@
 
 .logOk {
     color: #4ade80;
+}
+
+/* Fotograma fijo para equipos sin GPU: mismo encuadre que la escena 3D. */
+.still {
+    position: absolute;
+    z-index: -2;
+    top: 46%;
+    left: 70%;
+    width: 62%;
+    height: auto;
+    transform: translate(-50%, -50%);
+    pointer-events: none;
+    /* Aparece con el mismo fundido que la escena 3D. */
+    animation: fadeIn 1.4s ease both;
+}
+
+@media (max-width: 899px) {
+    .still {
+        top: calc(min(90vw, 440px) / 2 + 8px);
+        left: 50%;
+        width: min(117vw, 572px);
+        max-width: none;
+    }
+}
+
+@keyframes slideUp {
+    from {
+        transform: translateY(22px);
+    }
+}
+
+@keyframes fadeIn {
+    from {
+        opacity: 0;
+    }
 }
 
 @keyframes rise {

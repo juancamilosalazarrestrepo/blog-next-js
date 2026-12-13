@@ -190,7 +190,7 @@ export default function BannersEcommerce({ images }) {
                                                         fontSize: "60px",
                                                         color: "white",
                                                         fontWeight: "500",
-                                                        fontFamily: "Roboto",
+                                                        fontFamily: "var(--font-roboto), sans-serif",
                                                         padding: "0px",
                                                         margin: "0px",
                                                         marginBottom: "10px",

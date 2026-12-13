@@ -2,7 +2,7 @@ import Script from 'next/script';
 
 /**
  * Componente Google Analytics para Next.js
- * Implementa gtag.js de forma optimizada
+ * Carga gtag.js cuando la página ya terminó de cargar, para no competir con el primer pintado
  */
 const GoogleAnalytics = ({ measurementId }) => {
   // No renderizar en desarrollo
@@ -14,14 +14,14 @@ const GoogleAnalytics = ({ measurementId }) => {
     <>
       {/* Script de Google Analytics */}
       <Script
-        strategy="afterInteractive"
+        strategy="lazyOnload"
         src={`https://www.googletagmanager.com/gtag/js?id=${measurementId}`}
       />
       
       {/* Inicialización de gtag */}
       <Script
         id="google-analytics"
-        strategy="afterInteractive"
+        strategy="lazyOnload"
         dangerouslySetInnerHTML={{
           __html: `
             window.dataLayer = window.dataLayer || [];

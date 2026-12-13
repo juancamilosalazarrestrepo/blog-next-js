@@ -1,10 +1,13 @@
 import * as THREE from "three";
 import { HERO_AGENTS, HERO_MODULES, HERO_ORBITS, HERO_STACK_BREAKPOINT } from "./config";
+import { createAnimationLoop } from "../../../lib/animationLoop";
 
 // Radio aproximado del sistema completo (núcleo + órbitas + módulos), para encajarlo en pantalla.
 const SYSTEM_RADIUS = 4.3;
 const ACTIVATION_INTERVAL = 2.6;
 const PACKETS_PER_CONNECTION = 3;
+const TARGET_FPS = 30;
+const MAX_PIXEL_RATIO = 1.5;
 
 const CORE_COLOR = new THREE.Color("#1d6cf2");
 const MODULE_COLOR = new THREE.Color("#a78bfa");
@@ -111,6 +114,7 @@ const shellFragment = /* glsl */ `
  * Devuelve una función de limpieza, o null si el navegador no soporta WebGL.
  */
 export function createAgentsScene({ container, agentLabels = [], moduleLabels = [], reducedMotion = false, onActivate, onReady }) {
+  let still = reducedMotion;
   let renderer;
   try {
     renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: "high-performance" });
@@ -118,7 +122,7 @@ export function createAgentsScene({ container, agentLabels = [], moduleLabels = 
     return null;
   }
 
-  const pixelRatio = Math.min(window.devicePixelRatio || 1, 2);
+  const pixelRatio = Math.min(window.devicePixelRatio || 1, MAX_PIXEL_RATIO);
   renderer.setPixelRatio(pixelRatio);
   renderer.setClearColor(0x000000, 0);
   container.prepend(renderer.domElement);
@@ -302,6 +306,8 @@ export function createAgentsScene({ container, agentLabels = [], moduleLabels = 
   function resize() {
     const width = container.clientWidth || 1;
     const height = container.clientHeight || 1;
+    // El observador avisa también al empezar: redibujar al mismo tamaño sería pagar el frame dos veces.
+    if (width === layout.width && height === layout.height) return;
     renderer.setSize(width, height, false);
     camera.aspect = width / height;
     camera.updateProjectionMatrix();
@@ -327,7 +333,7 @@ export function createAgentsScene({ container, agentLabels = [], moduleLabels = 
     system.position.set(layout.x, layout.y, 0);
     system.scale.setScalar(layout.scale);
     packetMaterial.size = 0.24 * layout.scale;
-    if (reducedMotion) renderFrame(0);
+    if (still) renderFrame(0);
   }
 
   // --- Interacción con el puntero (parallax suave) ---
@@ -336,7 +342,7 @@ export function createAgentsScene({ container, agentLabels = [], moduleLabels = 
     pointer.x = (event.clientX / window.innerWidth) * 2 - 1;
     pointer.y = (event.clientY / window.innerHeight) * 2 - 1;
   }
-  window.addEventListener("pointermove", onPointerMove, { passive: true });
+  if (!still) window.addEventListener("pointermove", onPointerMove, { passive: true });
 
   // --- Actualización por frame ---
   const tmpA = new THREE.Vector3();
@@ -346,7 +352,7 @@ export function createAgentsScene({ container, agentLabels = [], moduleLabels = 
   const endpoints = connections.map(() => [new THREE.Vector3(), new THREE.Vector3()]);
   let activeIndex = -1;
   let activationTimer = ACTIVATION_INTERVAL - 1;
-  let elapsed = reducedMotion ? 4 : 0;
+  let elapsed = still ? 4 : 0;
 
   function placeLabel(el, object, lift, minOpacity) {
     if (!el) return;
@@ -366,7 +372,7 @@ export function createAgentsScene({ container, agentLabels = [], moduleLabels = 
     elapsed += dt;
     const t = elapsed;
 
-    if (!reducedMotion) {
+    if (!still) {
       activationTimer += dt;
       if (activationTimer >= ACTIVATION_INTERVAL) {
         activationTimer = 0;
@@ -375,8 +381,9 @@ export function createAgentsScene({ container, agentLabels = [], moduleLabels = 
       }
     }
 
-    pointer.sx += (pointer.x - pointer.sx) * 0.04;
-    pointer.sy += (pointer.y - pointer.sy) * 0.04;
+    const follow = Math.min(1, dt * 2.5);
+    pointer.sx += (pointer.x - pointer.sx) * follow;
+    pointer.sy += (pointer.y - pointer.sy) * follow;
     system.rotation.y = pointer.sx * 0.35;
     system.rotation.x = pointer.sy * 0.2;
     spin.rotation.y = t * 0.05;
@@ -450,32 +457,24 @@ export function createAgentsScene({ container, agentLabels = [], moduleLabels = 
     }
   }
 
-  // --- Bucle de render: se pausa fuera de pantalla o con la pestaña oculta ---
-  let inView = true;
-  const io = new IntersectionObserver(([entry]) => {
-    inView = entry.isIntersecting;
-  });
-  io.observe(container);
-
+  // --- Bucle de render: solo en pantalla, a 30 fps, y se congela si el equipo no puede ---
   const ro = new ResizeObserver(resize);
   ro.observe(container);
   resize();
 
-  let raf = 0;
-  let last = performance.now();
-  function loop(now) {
-    raf = requestAnimationFrame(loop);
-    const dt = Math.min((now - last) / 1000, 0.05);
-    last = now;
-    if (!inView || document.hidden) return;
-    renderFrame(dt);
-  }
-  if (reducedMotion) renderFrame(0);
-  else raf = requestAnimationFrame(loop);
+  const stopLoop = still
+    ? null
+    : createAnimationLoop({
+        element: container,
+        fps: TARGET_FPS,
+        onFrame: renderFrame,
+        onSlow: () => {
+          still = true;
+        },
+      });
 
   return () => {
-    cancelAnimationFrame(raf);
-    io.disconnect();
+    stopLoop?.();
     ro.disconnect();
     window.removeEventListener("pointermove", onPointerMove);
     scene.traverse((object) => {

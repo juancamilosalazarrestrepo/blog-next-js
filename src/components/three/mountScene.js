@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { createAnimationLoop, lacksGpu } from "../../../lib/animationLoop";
 
 // Convierte "#rrggbb" en un vec3 con los valores sRGB tal cual (0..1), sin pasar a lineal.
 // Los ShaderMaterial de estas escenas escriben el color directo a pantalla, así que el hex
@@ -39,12 +40,16 @@ function disposeMaterial(material) {
  *   - update(time, delta): se llama en cada frame
  *   - resize(width, height): tras cada cambio de tamaño
  *   - dispose(): limpieza extra (listeners propios, etc.)
- *   - stillTime: instante que se dibuja cuando el usuario pide reducir el movimiento
+ *   - stillTime: instante que se dibuja cuando la escena queda quieta
+ *
+ * Opciones: `fps` limita la tasa de frames; `adaptive` deja la escena quieta en equipos sin GPU
+ * o que no la mueven con fluidez (para fondos decorativos, no para las demos).
  *
  * `pointer.x/y` van de -1 a 1 relativos al contenedor (y hacia arriba); `sx/sy` son la versión
  * suavizada; `active` indica si el cursor está encima.
  */
-export function mountScene(container, setup, { reducedMotion = false, fov = 45, maxPixelRatio = 2 } = {}) {
+export function mountScene(container, setup, { reducedMotion = false, fov = 45, maxPixelRatio = 2, fps, adaptive = false } = {}) {
+  let still = reducedMotion || (adaptive && lacksGpu());
   let renderer;
   try {
     renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: "high-performance" });
@@ -63,10 +68,8 @@ export function mountScene(container, setup, { reducedMotion = false, fov = 45, 
 
   const api = setup({ THREE, scene, camera, renderer, pointer, size, container }) || {};
 
-  const clock = new THREE.Clock();
   let elapsed = 0;
-  let frame = 0;
-  let visible = true;
+  let stopLoop = null;
 
   function render() {
     renderer.render(scene, camera);
@@ -82,16 +85,10 @@ export function mountScene(container, setup, { reducedMotion = false, fov = 45, 
     camera.aspect = size.aspect;
     camera.updateProjectionMatrix();
     api.resize?.(width, height);
-    if (reducedMotion) render();
+    if (still) render();
   }
 
-  function tick() {
-    frame = requestAnimationFrame(tick);
-    if (!visible) {
-      clock.getDelta();
-      return;
-    }
-    const delta = Math.min(clock.getDelta(), 0.05);
+  function step(delta) {
     elapsed += delta;
     pointer.sx += (pointer.x - pointer.sx) * Math.min(1, delta * 4);
     pointer.sy += (pointer.y - pointer.sy) * Math.min(1, delta * 4);
@@ -119,14 +116,7 @@ export function mountScene(container, setup, { reducedMotion = false, fov = 45, 
   resizeObserver.observe(container);
   resize();
 
-  // Pausa el render cuando el banner sale de pantalla. Arranca visible: en algunas pestañas
-  // en segundo plano el observer no entrega el callback inicial.
-  const intersectionObserver = new IntersectionObserver(([entry]) => {
-    visible = entry.isIntersecting;
-  });
-  intersectionObserver.observe(container);
-
-  if (reducedMotion) {
+  if (still) {
     api.update?.(api.stillTime ?? 6, 0);
     render();
   } else {
@@ -134,13 +124,18 @@ export function mountScene(container, setup, { reducedMotion = false, fov = 45, 
     container.addEventListener("pointerdown", onPointerDown);
     window.addEventListener("pointerup", onPointerUp);
     container.addEventListener("pointerleave", onPointerLeave);
-    tick();
+    // El bucle solo corre mientras el banner está en pantalla.
+    stopLoop = createAnimationLoop({
+      element: container,
+      fps,
+      onFrame: step,
+      onSlow: adaptive ? () => (still = true) : undefined,
+    });
   }
 
   return () => {
-    cancelAnimationFrame(frame);
+    stopLoop?.();
     resizeObserver.disconnect();
-    intersectionObserver.disconnect();
     window.removeEventListener("pointermove", onPointerMove);
     container.removeEventListener("pointerdown", onPointerDown);
     window.removeEventListener("pointerup", onPointerUp);

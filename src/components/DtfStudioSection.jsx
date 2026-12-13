@@ -3,10 +3,12 @@ import Image from "next/image";
 import Link from "next/link";
 import { useTranslation } from "next-i18next";
 import ThreeScene from "./three/ThreeScene";
+import { createAnimationLoop } from "../../lib/animationLoop";
 import styles from "../styles/DtfStudioSection.module.css";
 
 // Aurora boreal en WebGL detrás de la sección; three.js se carga en un chunk aparte.
 const loadAurora = () => import("./three/scenes/auroraBorealis");
+const AURORA_OPTIONS = { fps: 30, adaptive: true };
 
 const LIVE_URL = "https://dtf.salazarcode.com";
 const LOGO = "/images/proyectos/dtf-studio/logo.webp";
@@ -30,8 +32,8 @@ function HalftoneCanvas({ lpi, fabric }) {
     if (!canvas) return;
     const ctx = canvas.getContext("2d");
     const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    let frame = 0;
-    let visible = true;
+    let still = reducedMotion;
+    let stopLoop = null;
     let width = 1;
     let height = 1;
 
@@ -42,7 +44,7 @@ function HalftoneCanvas({ lpi, fabric }) {
       canvas.width = Math.round(width * dpr);
       canvas.height = Math.round(height * dpr);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      if (reducedMotion) draw(2);
+      if (still) draw(2);
     };
 
     const brightness = (x, y, t) => {
@@ -89,40 +91,38 @@ function HalftoneCanvas({ lpi, fabric }) {
       ctx.fill();
     };
 
-    const tick = (now) => {
-      frame = requestAnimationFrame(tick);
-      if (visible) draw(now / 1000);
-    };
-
     resize();
     const resizeObserver = new ResizeObserver(resize);
     resizeObserver.observe(canvas);
-    // Arranca visible: en pestañas en segundo plano el observer puede no entregar el callback inicial.
-    const intersectionObserver = new IntersectionObserver(([entry]) => {
-      visible = entry.isIntersecting;
-    });
-    intersectionObserver.observe(canvas);
 
     const drawStill = () => draw(2);
-    if (reducedMotion) {
-      drawStill();
+    // Quieto (movimiento reducido o equipo lento) solo se redibuja al cambiar los controles.
+    const freeze = () => {
+      still = true;
       canvas.addEventListener("redraw", drawStill);
+    };
+    if (still) {
+      drawStill();
+      freeze();
     } else {
       draw(0);
-      frame = requestAnimationFrame(tick);
+      stopLoop = createAnimationLoop({
+        element: canvas,
+        fps: 30,
+        onFrame: (_, now) => draw(now / 1000),
+        onSlow: freeze,
+      });
     }
 
     return () => {
       canvas.removeEventListener("redraw", drawStill);
-      cancelAnimationFrame(frame);
+      stopLoop?.();
       resizeObserver.disconnect();
-      intersectionObserver.disconnect();
     };
   }, []);
 
-  // Con movimiento reducido no hay bucle: se redibuja al cambiar los controles.
+  // Sin bucle no hay quien repinte: se avisa al canvas cuando cambian los controles.
   useEffect(() => {
-    if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     canvasRef.current?.dispatchEvent(new Event("redraw"));
   }, [lpi, fabric]);
 
@@ -139,7 +139,6 @@ export default function DtfStudioSection() {
   useEffect(() => {
     const stage = stageRef.current;
     if (!stage || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    let frame = 0;
     const target = { x: 0, y: 0 };
     const current = { x: 0, y: 0 };
 
@@ -158,14 +157,13 @@ export default function DtfStudioSection() {
       stage.style.setProperty("--tilt-x", `${(-current.y * 6).toFixed(2)}deg`);
       stage.style.setProperty("--tilt-y", `${(current.x * 9).toFixed(2)}deg`);
       stage.style.setProperty("--glare-x", `${(50 + current.x * 40).toFixed(1)}%`);
-      frame = requestAnimationFrame(tick);
     };
 
     stage.addEventListener("pointermove", onMove);
     stage.addEventListener("pointerleave", onLeave);
-    frame = requestAnimationFrame(tick);
+    const stopLoop = createAnimationLoop({ element: stage, onFrame: tick });
     return () => {
-      cancelAnimationFrame(frame);
+      stopLoop();
       stage.removeEventListener("pointermove", onMove);
       stage.removeEventListener("pointerleave", onLeave);
     };
@@ -175,7 +173,7 @@ export default function DtfStudioSection() {
 
   return (
     <section className={styles.section} aria-labelledby="dtf-section-title">
-      <ThreeScene load={loadAurora} background="#02060d" />
+      <ThreeScene load={loadAurora} background="#02060d" options={AURORA_OPTIONS} />
       <div className={styles.vignette} aria-hidden="true" />
 
       <div className={styles.inner}>
