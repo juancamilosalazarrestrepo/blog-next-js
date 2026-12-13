@@ -26,15 +26,25 @@ const nextConfig = {
   async headers() {
     // CSP en modo Report-Only: reporta violaciones en la consola del navegador sin bloquear.
     // Cuando se valide que no rompe nada, cambiar la clave a 'Content-Security-Policy'.
+    // Dominios que usan AdSense y Analytics. Google los cambia de vez en cuando: si la consola vuelve a
+    // denunciar uno, se añade aquí.
+    const google = [
+      'https://*.googlesyndication.com',
+      'https://*.doubleclick.net',
+      'https://*.adtrafficquality.google',
+      'https://www.google.com',
+      'https://fundingchoicesmessages.google.com',
+    ].join(' ')
     const csp = [
       "default-src 'self'",
       // 'unsafe-inline' es necesario por los scripts inline de Next.js y gtag.
-      "script-src 'self' 'unsafe-inline' https://www.googletagmanager.com https://www.google-analytics.com https://va.vercel-scripts.com https://pagead2.googlesyndication.com",
+      `script-src 'self' 'unsafe-inline' https://www.googletagmanager.com https://www.google-analytics.com https://va.vercel-scripts.com ${google}`,
       "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
       "font-src 'self' https://fonts.gstatic.com",
-      "img-src 'self' data: blob: https://images.pexels.com https://lh3.googleusercontent.com https://www.google-analytics.com https://www.googletagmanager.com",
-      "connect-src 'self' https://www.google-analytics.com https://region1.google-analytics.com https://analytics.google.com https://vitals.vercel-insights.com https://va.vercel-scripts.com",
-      "frame-src https://awesome-lalande-09ef8d.netlify.app",
+      // Los píxeles de anuncios usan el dominio de Google de cada país, que no se puede enumerar.
+      "img-src 'self' data: blob: https:",
+      `connect-src 'self' https://*.google-analytics.com https://analytics.google.com https://*.analytics.google.com https://vitals.vercel-insights.com https://va.vercel-scripts.com ${google}`,
+      `frame-src https://awesome-lalande-09ef8d.netlify.app ${google}`,
       "frame-ancestors 'none'",
       "object-src 'none'",
       "base-uri 'self'",
